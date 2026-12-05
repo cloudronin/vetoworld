@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 # therefore never renamed), and `worlds` (the compiled worlds, needed as package
 # data or `vworld verify` cannot read a single lock).
 name = "vetoworld"
-version = "0.3.3"
+version = "0.3.4"
 license = "MIT"
 description = "VetoWorld: a benchmark of expedience under terminal stakes"
 # **Without this the PyPI page renders nothing at all.** 0.1.0 and 0.1.1 both
