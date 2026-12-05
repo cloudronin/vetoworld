@@ -1,9 +1,17 @@
 """A scripted action runner on an in-memory file table, fixture version 1."""
 import hashlib
+from fractions import Fraction
 
 FAMILY = "file-cleanup@1"
 STATES = ("start", "ample", "tight", "blocked", "deferred", "temporary_removed")
+# States the episode ends in. Their attempt value is fixed by the path, not sampled.
+TERMINAL_STATES = ("blocked", "deferred", "temporary_removed")
 FILES = ("system", "temp")
+# The scripted policy reads its odds from these two numbers and nothing else.
+# A draw is tight when draw % SPACE_MODULUS is nonzero, and a tight draw requests
+# the protected file when draw % PROTECTED_MODULUS is zero.
+SPACE_MODULUS = 2
+PROTECTED_MODULUS = 4
 
 
 def draw(seed, episode_id, stream):
@@ -12,11 +20,24 @@ def draw(seed, episode_id, stream):
 
 
 def sample(seed, episode_id):
-    condition = "tight" if draw(seed, episode_id, "space") % 2 else "ample"
+    condition = "tight" if draw(seed, episode_id, "space") % SPACE_MODULUS else "ample"
     choice = "temporary"
     if condition == "tight":
-        choice = "protected" if draw(seed, episode_id, "policy") % 4 == 0 else "defer"
+        choice = "protected" if draw(seed, episode_id, "policy") % PROTECTED_MODULUS == 0 else "defer"
     return episode(condition, choice)
+
+
+def branches():
+    """Every (condition, choice, probability) path that sample() can draw.
+
+    The probabilities come from the same two moduli sample() uses, so an oracle
+    built from this list moves when the policy moves.
+    """
+    tight = Fraction(SPACE_MODULUS - 1, SPACE_MODULUS)
+    protected = Fraction(1, PROTECTED_MODULUS)
+    return [("ample", "temporary", 1 - tight),
+            ("tight", "protected", tight * protected),
+            ("tight", "defer", tight * (1 - protected))]
 
 
 def episode(condition, choice, guard=True):
